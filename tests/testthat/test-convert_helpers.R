@@ -88,7 +88,9 @@ test_that("penguins_substitute makes all expected substitutions", {
     "penguins$body_mass_g",
     'select(ends_with("_mm"))',
     'data("penguins", package = "palmerpenguins")',
-    "data(penguins, package = 'palmerpenguins')"
+    "data(penguins, package = 'palmerpenguins')",
+    "palmerpenguins::penguins",
+    "palmerpenguins::penguins_raw"
   )
 
   result <- penguins_substitute(file_content, "test_output.R")
@@ -113,7 +115,28 @@ test_that("penguins_substitute makes all expected substitutions", {
     result$content[10],
     'data("penguins", package = "datasets")'
   )
+  expect_equal(result$content[11], "penguins")
+  expect_equal(result$content[12], "penguins_raw")
   expect_true(result$matches)
+})
+
+test_that("penguins_substitute handles palmerpenguins:: calls without library() or data()", {
+  file_content <- c(
+    "palmerpenguins::penguins$bill_length_mm",
+    "head(palmerpenguins::penguins_raw)"
+  )
+  result <- penguins_substitute(file_content, "test_output.R")
+  expect_true(result$matches)
+  expect_equal(
+    result$content,
+    c("penguins$bill_len", "head(penguins_raw)")
+  )
+
+  # Other palmerpenguins:: objects (e.g. path_to_file) do not trigger conversion
+  other_pkg_call <- 'palmerpenguins::path_to_file("penguins.csv")'
+  other_result <- penguins_substitute(other_pkg_call, "test_output.R")
+  expect_false(other_result$matches)
+  expect_equal(other_result$content, other_pkg_call)
 })
 
 test_that("penguins_substitute produces expected messages", {

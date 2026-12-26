@@ -49,9 +49,10 @@ validate_input_output <- function(
 # Main substitution function
 penguins_substitute <- function(file_content, output_non_norm) {
   # Define patterns to look for
-  pp <- "library\\(['\"]?palmerpenguins['\"]?\\)" # may have "" or '' around it
+  lp <- "library\\(['\"]?palmerpenguins['\"]?\\)" # may have "" or '' around it
   dp <- "data\\(['\"]?penguins['\"]?, package\\s?=\\s?['\"]palmerpenguins['\"]\\)"
-  pattern <- paste(pp, dp, sep = "|")
+  pp <- "palmerpenguins::penguins"
+  pattern <- paste(lp, dp, pp, sep = "|")
 
   # Check for use of palmerpenguins package
   matches_pp <- any(grepl(pattern, file_content))
@@ -60,8 +61,9 @@ penguins_substitute <- function(file_content, output_non_norm) {
   if (matches_pp) {
     # Remove references to palmerpenguins
     file_content <- file_content |>
-      gsub(pp, "", x = _) |>
-      gsub(dp, 'data("penguins", package = "datasets")', x = _)
+      gsub(lp, "", x = _) |>
+      gsub(dp, 'data("penguins", package = "datasets")', x = _) |>
+      gsub(pp, "penguins", x = _)
 
     # Replace variable names with shorter versions
     file_content <- file_content |>
